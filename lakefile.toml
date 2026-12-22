@@ -1,0 +1,13 @@
+name = "growing_host"
+defaultTargets = ["GrowingHost"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.1"
+
+[[lean_lib]]
+name = "GrowingHost"
