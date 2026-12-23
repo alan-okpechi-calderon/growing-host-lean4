@@ -1,7 +1,7 @@
 /-
   GrowingHost/Main.lean
 
-  Logical skeleton deriving the main theorems of Goals 1–5 from the deep PDE inputs
+  Logical skeleton deriving the main theorems of the rev3 manuscript from the deep PDE inputs
   in `GrowingHost/Deep.lean` combined with the 100% sorry-free algebraic, spectral,
   and calculus results in `Clocks.lean`, `Thresholds.lean`, and `Stretching.lean`.
 
@@ -16,9 +16,9 @@ set_option linter.unusedSectionVars false
 
 namespace GrowingHost
 
-/-! ## Goal 1 Main Theorems -/
+/-! ## Spreading: main theorems (rev3 Section on spreading speed) -/
 
-/-- **Goal 1 Corollary 2.3 (Exponential part)**: for g(t) = e^{γ t} with 0 < γ < 1,
+/-- **rev3 Theorem (unbdd-spread)(c), exponential case, d = 1**: for g(t) = e^{γ t} with 0 < γ < 1,
     the 1D Fisher–KPP front satisfies y_f(t; θ) / √(2 (1 - γ) t / γ) → 1. -/
 theorem goal1_cor_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
     (sol : FKPPSol (expGrowth γ hγ0.le) 1)
@@ -62,7 +62,7 @@ theorem goal1_cor_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
     (Real.sqrt_pos.mpr (by positivity)).ne'
   field_simp [hne]
 
-/-- **Goal 1 Theorem 2.4 (Physical speed 2)**: under saturating growth g(t) ↑ g_∞ < ∞
+/-- **rev3 Theorem (sat-speed) (Physical speed 2)**: under saturating growth g(t) ↑ g_∞ < ∞
     with γ(t) → 0, the physical front speed returns to 2: x_f(t; θ) / t → 2. -/
 theorem goal1_thm_sat_phys (L : GrowthLaw) (sol : FKPPSol L 1)
     (init : CompactInitData (fun y => sol.uHat y 0))
@@ -81,7 +81,7 @@ theorem goal1_thm_sat_phys (L : GrowthLaw) (sol : FKPPSol L 1)
   ring
 
 
-/-- **Goal 1 Corollary 2.3 (Linear part)**: for g(t) = 1 + α t (α > 0),
+/-- **rev3 Theorem (unbdd-spread)(c), linear case, d = 1**: for g(t) = 1 + α t (α > 0),
     the 1D Fisher–KPP front satisfies y_f(t; θ) / √(4 t / α) → 1. -/
 theorem goal1_cor_lin (α : ℝ) (hα : 0 < α)
     (sol : FKPPSol (linGrowth α hα.le) 1)
@@ -158,15 +158,15 @@ theorem goal1_cor_lin (α : ℝ) (hα : 0 < α)
   rw [hsq_eq]
   field_simp [hne]
 
-/-! ## Goal 3 Main Theorems -/
+/-! ## Coherence and Case M2: main theorems -/
 
-/-- **Goal 3 Theorem 2.1 (Failure of exact travelling-wave coherence (C1))**:
+/-- **rev3 Theorem (no-exact), d = 1 (Failure of exact travelling-wave coherence (C1))**:
     no stationary co-moving front exists for any γ₀ > 0 and m̄ ∈ [0, 1). -/
 theorem goal3_thm_no_exact_1d {γ₀ c₀ mb : ℝ} (hγ₀ : 0 < γ₀) (hmb0 : 0 ≤ mb) (hmb1 : mb < 1) :
     IsEmpty (StationaryComovingProfile 1 γ₀ c₀ mb) :=
   no_stationary_comoving (by norm_num) hγ₀ hmb0 hmb1
 
-/-- **Goal 3 Theorem 2.2(a) (Failure of physical coherence (C2) under exponential growth)**:
+/-- **rev3 Theorem (dichotomy)(a), exponential case (Failure of bounded-width coherence (C2) under exponential growth)**:
     For g(t) = e^{γ t} (0 < γ < 1), λ_eff(t) → 0 while liminf λ_eff(t) W_x(t) ≥ ln(θ₂/θ₁) > 0,
     so W_x(t; θ₁, θ₂) → +∞ and Berestycki–Hamel physical coherence (C2) fails unconditionally. -/
 theorem goal3_thm_C2_fails_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
@@ -250,27 +250,25 @@ theorem goal3_thm_C2_fails_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
     mul_le_mul_of_nonneg_left (hW t htT) hlam_nonneg
   linarith
 
-/-- **Goal 3 Theorem 4.3(b) — Logistic benchmark**: for g(t) = 3 / (1 + 2 e^{-0.225 t}),
-    combining `fkpp_sat_bramson_1d` with our proved `logisticGrowth_Cg_benchmark` (C_g = 80/3)
-    yields uniform convergence to Φ₂ with Bramson shift constant c_* + 160/3. -/
+/-- **rev3 Theorem (sat-radial)(a), logistic benchmark**: for g(t) = 3 / (1 + 2 e^{-0.225 t}),
+    uniform convergence to Φ₂ holds and x_f(t; 1/2) = 2 t - (3/2) ln t + O(1).
+    Depends on the `sorry`-backed `fkpp_sat_bramson_1d`.
+    NOT CLAIMED: the sharp shift constant c_* + 2 C_g = c_* + 160/3 (C_g = 80/3 is computed in
+    `logisticGrowth_Cg_benchmark`); in rev3 the sharp additive constant is conditional/conjectural. -/
 theorem goal3_thm_sat_logistic_benchmark
     (sol : FKPPSol (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) 1)
     (init : CompactInitData (fun y => sol.uHat y 0)) (hM0 : init.M0 ≤ 1)
     (W : CriticalKPPWave)
-    (hint : IntegrableOn (fun t => 3 - (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)).g t) (Ici 0))
-    (htail : Tendsto (fun t => (3 - (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)).g t) * t) atTop (𝓝 0)) :
+    (hint : IntegrableOn (fun t => 3 - (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)).g t) (Ici 0)) :
     CoherenceC2Star (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) sol.uHat W ∧
-    ∃ cStar : ℝ, Tendsto (fun t => xFront (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) sol.uHat t (1 / 2) -
-      (2 * t - (3 / 2 : ℝ) * Real.log t)) atTop (𝓝 (cStar + 160 / 3)) := by
-  have h := fkpp_sat_bramson_1d (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num))
-    sol init hM0 W (gInf := 3) (Cg := 80 / 3) (by norm_num)
-    (logisticGrowth_tendsto (by norm_num) (by norm_num)) hint htail logisticGrowth_Cg_benchmark
-  rcases h with ⟨hC2, cStar, hlim⟩
-  refine ⟨hC2, cStar, ?_⟩
-  have h160 : cStar + 2 * (80 / 3 : ℝ) = cStar + 160 / 3 := by ring
-  rwa [h160] at hlim
+    ∃ C > 0, ∀ᶠ t in atTop,
+      |xFront (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) sol.uHat t (1 / 2) -
+        (2 * t - (3 / 2 : ℝ) * Real.log t)| ≤ C :=
+  fkpp_sat_bramson_1d (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num))
+    sol init hM0 W (gInf := 3) (by norm_num)
+    (logisticGrowth_tendsto (by norm_num) (by norm_num)) hint
 
-/-- **Goal 3 Theorem 5.1(c) (Case M2 forced global entry into the static pulled range)**:
+/-- **rev3 Theorem (case-m2)(c) (Case M2 forced global entry into the static linear-determinacy range; conditional on the companion c* paper)**:
     Whenever g(t) → g_∞ with strict inequality g_∞^d > m̄ / m̄#(κ), there exists a finite
     crossing time t# ≥ 0 such that M̂(y, t) ≤ m̄#(κ) = 52/(25κ + 52) for all y ≥ 0 and t ≥ t#. -/
 theorem goal3_thm_case_m2_entry (L : GrowthLaw) (d : ℕ) {κ mb gInf : ℝ}
@@ -292,9 +290,9 @@ theorem goal3_thm_case_m2_entry (L : GrowthLaw) (d : ℕ) {κ mb gInf : ℝ}
     (caseM2_strict_entry_iff hκ (L.g_pos t ht0)).mp (hT t htT)
   linarith
 
-/-! ## Goal 4 Main Theorems -/
+/-! ## Washout and Allee: main theorems -/
 
-/-- **Goal 4 Theorem 2.1(a)–(b) (Sharp washout dichotomy and exact critical O(t⁻¹) decay)**:
+/-- **rev3 Theorem (washout-dichotomy)(a)–(b) (Sharp washout dichotomy and exact critical O(t⁻¹) decay)**:
     For exponential growth g(t) = e^{γ t} (γ > 0) in d dimensions:
     (a) Supercritical washout (γ > γ_crit(d) = 1/d): û(y, t) ≤ A e^{-(d γ - 1) t} → 0.
     (b) Critical algebraic decay (γ = γ_crit(d) = 1/d): v(y, s(t)) / (1 + A t) ≤ û(y, t) ≤ A / (1 + A t). -/
@@ -342,7 +340,7 @@ theorem goal4_thm_washout_critical {d : ℕ} (hd : 0 < d) {γ A : ℝ}
   · have hsup := ode_washout_ceiling (expGrowth γ hγ.le) d sol hA hinit y hy t ht
     simpa [hGd0, hint] using hsup
 
-/-- **Goal 4 Proposition 4.2(a) (Strong Allee exponential washout)**:
+/-- **rev3 Proposition (allee)(a) (Strong Allee exponential washout)**:
     Whenever d γ > (1 - θ)² / 4, every bounded non-negative solution decays exponentially
     with rate δ = d γ - (1 - θ)² / 4 > 0. -/
 theorem goal4_prop_allee_washout {d : ℕ} (hd : 0 < d) {θ γ M0 : ℝ}
@@ -358,18 +356,23 @@ theorem goal4_prop_allee_washout {d : ℕ} (hd : 0 < d) {θ γ M0 : ℝ}
   refine ⟨allee_extinct_comparison hd hγ0 sol hM0 hδ hreact hinit, ?_⟩
   simpa using (tendsto_exp_neg_mul_atTop hδ).const_mul M0
 
-/-! ## Goal 5 Main Theorems -/
+/-! ## Colson Case M1 and non-existence: main theorems -/
 
-/-- **Goal 5 Theorem 2.1**: no stationary comoving Case M1 front exists for any γ ∈ (0, 1/d). -/
+/-- **rev3 Theorem (no-exact)**: no stationary co-moving front exists for any γ > 0 (the paper also states
+    it on the half-line with Neumann condition, which is not formalized here). -/
 theorem goal5_thm_nonexist {d : ℕ} (hd : 0 < d) {γ c mb : ℝ}
     (hγ0 : 0 < γ) (_hγ1 : γ < gammaCrit d) (hmb0 : 0 ≤ mb) (hmb1 : mb < 1) :
     IsEmpty (StationaryComovingProfile d γ c mb) :=
   no_stationary_comoving hd hγ0 hmb0 hmb1
 
-/-- **Goal 5 Theorem 2.3(a) (Dynamical pulled-dominance ceiling)**:
+/-- **rev3 Theorem (barrier)(a) (Linearised-speed exceedance benchmark)**:
     For every κ > 0, m̄ ∈ (m̄#(κ), m̄#_eff(κ; γ t)) (with 0 < d γ < 1 and t > 0),
     the exact linearised speed 2 √((1 - m̄)(1 - d γ)) R(γ t) strictly exceeds the
-    adiabatic static pushed speed c*(κ, m̄) √(1 - d γ). -/
+    adiabatic static speed c*(κ, m̄) √(1 - d γ).  This compares the LINEARISED speed against a static
+    benchmark; as rev3 states, it does not by itself prove that the nonlinear Colson solution has
+    entered a pulled regime.  Only the range m̄#(κ) < m̄ is covered here (the paper also treats
+    m̄ < m̄#(κ) directly).  The static ceiling c* ≤ c# is an assumption carried by `StaticColsonSpeed`,
+    taken from the companion c* paper. -/
 theorem goal5_thm_pulled_dominance {d : ℕ} {κ mb γ t : ℝ}
     (hκ : 0 < κ) (hmb_gt : mSharp κ < mb) (hmb_lt : mb < mSharpEff κ (γ * t))
     (hγ : 0 < γ) (hsub : (d : ℝ) * γ < 1) (ht : 0 < t)
@@ -384,7 +387,7 @@ theorem goal5_thm_pulled_dominance {d : ℕ} {κ mb γ t : ℝ}
   have h2 := (pulled_dominance_iff hκ.le hmb1.le hsub hu).mpr hmb_lt
   linarith
 
-/-- **Goal 5 Theorem 3.1 (Impossibility of permanent pushed resistance under exponential growth)**:
+/-- **rev3 Theorem (colson-break)(c), exponential case (Impossibility of permanent pushed resistance under exponential growth)**:
     For any m̄ ∈ [0, 1) (including the static pushed regime) and g(t) = e^{γ t} (0 < d γ < 1),
     any bounded-speed trajectory y_*(t) ≤ y₀ + C / γ is eventually overtaken by the Colson Case M1
     front y_f(t; θ) by an arbitrarily large margin. -/

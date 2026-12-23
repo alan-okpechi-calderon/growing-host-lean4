@@ -1,8 +1,8 @@
 /-
   GrowingHost/Stretching.lean
 
-  Universal linearised stretching law R(u) and dynamical pulled-dominance ceiling
-  m̄#_eff(κ; u) (Goal 5 Theorems 2.2 & 2.3, Proposition 2.4(b)).
+  Universal linearised stretching law R(u) and linearised-speed exceedance ceiling
+  m̄#_eff(κ; u) (rev3 Theorems (R-law) & (barrier), formal Proposition (adjoint)(b)).
 
   Every result in this file is proved completely sorry-free:
   - R(u) = (e^{2u} - 1 + 2u) / (2 √(2u (e^{2u} - 1))) > 1 for all u > 0
@@ -10,8 +10,8 @@
   - Limits: R(u) → 1 as u ↓ 0 and R(u) → +∞ as u → +∞
   - Exact derivative identity linking g(t) d/dt √(4(1-m̄)s(t)G_d(t)) to R(γ t)
   - m̄#_eff(κ; u) = 1 - (1 - m̄#(κ)) / R(u)²: bounds, strict monotonicity, limits,
-    and exact pulled-dominance equivalence c_lin(t) > c#(κ)√(1-dγ) ↔ m̄ < m̄#_eff(κ; γt)
-  - Exact level-set gauge identity (Goal 5 Prop 2.4(b))
+    and exact linearised-speed exceedance equivalence c_lin(t) > c#(κ)√(1-dγ) ↔ m̄ < m̄#_eff(κ; γt)
+  - Exact level-set gauge identity (rev3 formal Proposition (adjoint)(b))
 -/
 import GrowingHost.Thresholds
 
@@ -81,7 +81,7 @@ private lemma R_eq_am_sqrt_q {u : ℝ} (hu : 0 < u) :
   rw [hsq_sq]
   field_simp [h2u.ne']
 
-/-- **Goal 5 Theorem 2.2(a) — strict positivity**: R(u) > 1 for every u > 0. -/
+/-- **rev3 Theorem (R-law)(a) — strict positivity**: R(u) > 1 for every u > 0. -/
 theorem R_gt_one {u : ℝ} (hu : 0 < u) : 1 < R u := by
   rw [R_eq_am_sqrt_q hu]
   have hq : 1 < qRatio (2 * u) := qRatio_gt_one (by positivity)
@@ -98,7 +98,7 @@ theorem R_gt_one {u : ℝ} (hu : 0 < u) : 1 < R u := by
 lemma R_pos {u : ℝ} (hu : 0 < u) : 0 < R u := by
   linarith [R_gt_one hu]
 
-/-- **Goal 5 Theorem 2.2(a) — strict monotonicity**: R is strictly increasing on (0, ∞). -/
+/-- **rev3 Theorem (R-law)(a) — strict monotonicity**: R is strictly increasing on (0, ∞). -/
 theorem R_strictMonoOn : StrictMonoOn R (Ioi 0) := by
   intro u₁ hu₁ u₂ hu₂ hlt
   rw [R_eq_am_sqrt_q hu₁, R_eq_am_sqrt_q hu₂]
@@ -123,7 +123,7 @@ theorem R_strictMonoOn : StrictMonoOn R (Ioi 0) := by
     linarith
   linarith
 
-/-- **Goal 5 Theorem 2.2(a) — limit at 0⁺**: R(u) → 1 as u ↓ 0. -/
+/-- **rev3 Theorem (R-law)(a) — limit at 0⁺**: R(u) → 1 as u ↓ 0. -/
 theorem R_tendsto_zero_right : Tendsto R (𝓝[>] 0) (𝓝 1) := by
   have hq0 : Tendsto (fun u : ℝ => qRatio (2 * u)) (𝓝[>] 0) (𝓝 1) := by
     have hderiv : HasDerivAt Real.exp 1 0 := by simpa using Real.hasDerivAt_exp 0
@@ -150,7 +150,7 @@ theorem R_tendsto_zero_right : Tendsto R (𝓝[>] 0) (𝓝 1) := by
   filter_upwards [self_mem_nhdsWithin] with u hu
   exact (R_eq_am_sqrt_q hu).symm
 
-/-- **Goal 5 Theorem 2.2(c) — unbounded acceleration**: R(u) → +∞ as u → +∞. -/
+/-- **rev3 Theorem (R-law)(c) — unbounded acceleration**: R(u) → +∞ as u → +∞. -/
 theorem R_tendsto_atTop : Tendsto R atTop atTop := by
   have hq_inf : Tendsto (fun u : ℝ => qRatio (2 * u)) atTop atTop := by
     have h1 : Tendsto (fun x : ℝ => Real.exp x / x) atTop atTop :=
@@ -177,7 +177,7 @@ theorem R_tendsto_atTop : Tendsto R atTop atTop := by
   have hinv : 0 ≤ (Real.sqrt (qRatio (2 * u)))⁻¹ := inv_nonneg.mpr (Real.sqrt_nonneg _)
   linarith
 
-/-- **Goal 5 Theorem 2.2 — exact linearised speed factorisation**:
+/-- **rev3 Theorem (R-law) — exact linearised speed factorisation**:
     For g(t) = e^{γ t} (0 < d γ < 1) and m̄ ∈ [0, 1), the tissue-relative linearised speed
     c_lin(t) = g(t) · d/dt √(4 (1 - m̄) s(t) G_d(t)) equals 2 √((1 - m̄)(1 - d γ)) R(γ t). -/
 theorem expGrowth_linearised_speed_eq_R {d : ℕ} {γ mb t : ℝ}
@@ -256,9 +256,9 @@ theorem expGrowth_linearised_speed_eq_R {d : ℕ} {γ mb t : ℝ}
     rw [mul_comm γ (d : ℝ)]; exact hsq1_sq
   nlinarith [hsq1_sq']
 
-/-! ### Dynamical pulled-dominance ceiling m̄#_eff(κ; u) (Goal 5 Theorem 2.3(a)) -/
+/-! ### Linearised-speed exceedance ceiling m̄#_eff(κ; u) (rev3 Theorem (barrier)(a)) -/
 
-/-- Dynamical pulled-dominance ceiling m̄#_eff(κ; u) = 1 - (1 - m̄#(κ)) / R(u)². -/
+/-- Linearised-speed exceedance ceiling m̄#_eff(κ; u) = 1 - (1 - m̄#(κ)) / R(u)². -/
 def mSharpEff (κ u : ℝ) : ℝ := 1 - (1 - mSharp κ) / (R u) ^ 2
 
 lemma mSharpEff_eq {κ : ℝ} (hκ : 0 ≤ κ) (u : ℝ) :
@@ -315,7 +315,7 @@ lemma mSharpEff_tendsto_atTop (κ : ℝ) :
       ((tendsto_const_nhds (x := 1 - mSharp κ)).div_atTop hR2)
   simpa using hlim
 
-/-- **Goal 5 Theorem 2.3(a) exact equivalence**:
+/-- **rev3 Theorem (barrier)(a) exact equivalence**:
     c_lin(t) = 2 √((1 - m̄)(1 - d γ)) R(u) > c#(κ) √(1 - d γ) ↔ m̄ < m̄#_eff(κ; u). -/
 theorem pulled_dominance_iff {d : ℕ} {κ mb γ u : ℝ}
     (hκ : 0 ≤ κ) (hmb : mb ≤ 1) (hsub : (d : ℝ) * γ < 1) (hu : 0 < u) :
@@ -349,12 +349,13 @@ theorem pulled_dominance_iff {d : ℕ} {κ mb γ u : ℝ}
   rw [hsq_iff, ← div_lt_iff₀ (sq_pos_of_pos hR)]
   constructor <;> intro h <;> linarith
 
-/-! ### Shifted barrier speed and level-set gauge identity (Goal 5 Thm 2.3(b) & Prop 2.4(b)) -/
+/-! ### Shifted barrier speed and level-set gauge identity (rev3 Theorem (barrier)(b) & formal Proposition (adjoint)(b)) -/
 
 /-- Pre-horizon shifted upper-barrier speed c̃_bar(ε_d, Z_max) = 2 √(1 - m̄) + ε_d Z_max. -/
 def cBar (mb εd Zmax : ℝ) : ℝ := 2 * Real.sqrt (1 - mb) + εd * Zmax
 
-/-- **Goal 5 Proposition 2.4(b) exact level-set gauge identity**:
+/-- **rev3 Proposition (adjoint)(b) exact level-set gauge identity** (the surrounding adjoint speed
+    shift is a FORMAL, non-rigorous asymptotic in rev3; only this algebraic identity is proved here):
     With ε_d = γ / (1 - d γ) and Z₀ = √(1 - d γ) z₀, the adjoint shift
     √(1 - d γ) · ε_d · (-Z₀) equals the exact kinematic shift -γ z₀. -/
 lemma level_set_gauge_identity {d : ℕ} {γ z₀ : ℝ} (hsub : (d : ℝ) * γ < 1) :

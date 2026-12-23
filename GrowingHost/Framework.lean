@@ -5,7 +5,7 @@
   Fisher–KPP, linear radial heat equation, Strong Allee bistable equation, and Colson
   Case M1 / Case M2 cross-diffusion systems in Lagrangian coordinates), level-set front
   positions, physical and Lagrangian front widths, effective physical decay rate λ_eff,
-  and the four-level coherence hierarchy (C1)–(C4) (Goal 3 Definition 1.1).
+  and the four-level coherence hierarchy (C1)–(C4) (rev3 Definition of the coherence hierarchy).
 
   Zero `sorry` and zero `axiom`.
 -/
@@ -41,7 +41,7 @@ lemma widthX_eq_g_mul_widthY (L : GrowthLaw) (uHat : ℝ → ℝ → ℝ) (t θ�
   unfold widthX widthY xFront
   ring
 
-/-- Effective physical tail decay rate λ_eff(t) := g(t)⁻¹ √(G(t) / s(t)) (Goal 2 eq. (2.11)). -/
+/-- Effective physical tail decay rate λ_eff(t) := g(t)⁻¹ √(G(t) / s(t)) (rev3, definition of λ_eff). -/
 def lamEff (L : GrowthLaw) (t : ℝ) : ℝ :=
   (L.g t)⁻¹ * Real.sqrt (L.G t / L.s t)
 
@@ -88,7 +88,7 @@ structure FKPPSol (L : GrowthLaw) (d : ℕ) where
   neumann : ∀ t > 0, uHat_y 0 t = 0
 
 /-- Classical bounded non-negative radial solution of the d-dimensional growing-host
-    bistable (Strong Allee) equation (Goal 4 Proposition 4.2):
+    bistable (Strong Allee) equation (rev3 Proposition on the strong Allee effect):
       ∂_t û = g(t)⁻² (∂_{yy} û + ((d - 1) / y) ∂_y û) + û ((û - θ)(1 - û) - d γ(t))
     on [0, ∞) × [0, ∞) with homogeneous Neumann condition ∂_y û(0, t) = 0. -/
 structure AlleeSol (L : GrowthLaw) (d : ℕ) (θ : ℝ) where
@@ -163,7 +163,8 @@ structure ColsonSol (L : GrowthLaw) (d : ℕ) (κ : ℝ) (model : MatrixModel) w
 
 /-- A stationary co-moving profile Φ ∈ C²(ℝ) solving
     ((1 - M(z)) Φ'(z))' + (c₀ - γ₀ z) Φ'(z) + Φ(z) (1 - d γ₀ - Φ(z)) = 0
-    (Goal 3 Theorem 2.1 with d = 1; Goal 5 Theorem 2.1 for general d ≥ 1). -/
+    (rev3 Theorem on non-existence of exact stationary travelling waves, d ≥ 1; the half-line
+    Neumann variant stated in the paper is not encoded). -/
 structure StationaryComovingProfile (d : ℕ) (γ₀ c₀ mb : ℝ) where
   M : ℝ → ℝ
   M' : ℝ → ℝ
@@ -195,15 +196,19 @@ structure CriticalKPPWave where
   lim_neg : Tendsto Phi2 atBot (𝓝 1)
   lim_pos : Tendsto Phi2 atTop (𝓝 0)
 
-/-! ### 3. Four-level coherence hierarchy (Goal 3 Definition 1.1) -/
+/-! ### 3. Four-level coherence hierarchy (rev3 Definition of the coherence hierarchy) -/
 
-/-- **(C2)** Berestycki–Hamel physical transition-front coherence:
-    for every 0 < θ₁ < θ₂ < u_*, the physical width W_x(t; θ₁, θ₂) stays uniformly bounded. -/
+/-- **(C2)** Bounded-width physical front coherence (rev3 Definition of the four-level coherence
+    hierarchy): for every 0 < θ₁ < θ₂ < u_*, the physical width W_x(t; θ₁, θ₂) stays uniformly
+    bounded for all large t.  As rev3 emphasises, this is a width-based operational criterion for
+    Cauchy solutions on [0,∞) × [0,∞), motivated by (but not identical to) the full
+    Berestycki–Hamel definition of a time-global generalized transition wave on ℝ × ℝ. -/
 def CoherenceC2 (L : GrowthLaw) (uHat : ℝ → ℝ → ℝ) (uStar : ℝ) : Prop :=
   ∀ θ₁ θ₂, 0 < θ₁ → θ₁ < θ₂ → θ₂ < uStar →
     ∃ T ≥ 0, ∃ W > 0, ∀ t ≥ T, widthX L uHat t θ₁ θ₂ ≤ W
 
-/-- **(C2*)** Uniform physical convergence to the critical Fisher–KPP travelling wave Φ₂. -/
+/-- **(C2*)** Uniform physical convergence to the critical Fisher–KPP travelling wave Φ₂
+    (rev3: the stronger form of (C2), uniform wave convergence). -/
 def CoherenceC2Star (L : GrowthLaw) (uHat : ℝ → ℝ → ℝ) (W : CriticalKPPWave) : Prop :=
   ∃ m : ℝ → ℝ, Tendsto (fun t => sSup {r : ℝ | ∃ x ≥ 0,
     r = |physField L uHat x t - W.Phi2 (x - m t)|}) atTop (𝓝 0)

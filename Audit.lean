@@ -30,6 +30,7 @@ import GrowingHost
 #print axioms GrowingHost.logisticGrowth_Cg_finite
 #print axioms GrowingHost.logisticGrowth_Cg
 #print axioms GrowingHost.logisticGrowth_Cg_benchmark
+#print axioms GrowingHost.int_sat_tail
 #print axioms GrowingHost.gompertzGrowth_tendsto
 #print axioms GrowingHost.washout_supercritical_iff
 #print axioms GrowingHost.washout_critical_iff

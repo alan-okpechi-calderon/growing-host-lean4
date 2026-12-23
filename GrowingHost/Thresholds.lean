@@ -2,14 +2,14 @@
   GrowingHost/Thresholds.lean
 
   Exact algebraic and spectral threshold results proved completely sorry-free:
-  - d-dimensional washout threshold γ_crit(d) = 1/d (Goal 1 Thm 2.5, Goal 4 Thm 2.1)
-  - Hermite spectrum {1 - (n+1)γ} and exact unstable-mode count ⌈1/γ⌉ - 1 (Goal 3 Prop 3.1(b))
+  - d-dimensional washout threshold γ_crit(d) = 1/d (rev3 Theorem (washout-dichotomy))
+  - Hermite spectrum {1 - (n+1)γ} and exact unstable-mode count ⌈1/γ⌉ - 1 (rev3 Proposition (spectral)(b))
   - Static Colson linear-determinacy threshold m̄#(κ) = 52/(25κ + 52) and speed ceiling c#(κ)
   - Case M2 strict-inequality entry condition and exact crossing times for exponential,
-    linear, logistic, and Gompertz growth (Goal 3 Thm 5.1, Goal 4 §5.2)
-  - Neonatal Year-1 whole-brain 1D vs 3D qualitative split (Goal 4 Table 1)
-  - Gaussian bottleneck dip condition and exact minimum time t_min (Goal 4 Thm 4.1(b))
-  - Strong Allee washout threshold (1 - θ)² / 4 and lower unstable root u_-(γ) (Goal 4 Prop 4.2)
+    linear, logistic, and Gompertz growth (rev3 Theorem (case-m2))
+  - Neonatal Year-1 whole-brain 1D vs 3D qualitative split (rev3 Case M2 crossing-time table)
+  - Gaussian bottleneck dip condition and exact minimum time t_min (rev3 Theorem (hairtrigger)(b))
+  - Strong Allee washout threshold (1 - θ)² / 4 and lower unstable root u_-(γ) (rev3 Proposition (allee))
 -/
 import GrowingHost.Clocks
 
@@ -43,11 +43,11 @@ lemma washout_subcritical_iff {d : ℕ} (hd : 0 < d) (γ : ℝ) :
   unfold gammaCrit
   rw [lt_div_iff₀ hd', mul_comm]
 
-/-- 3D washout occurs at one-third the 1D growth rate (Goal 4 §2). -/
+/-- 3D washout occurs at one-third the 1D growth rate (rev3 Theorem (washout-dichotomy)). -/
 lemma gammaCrit_three_eq_third_one : gammaCrit 3 = gammaCrit 1 / 3 := by
   norm_num [gammaCrit]
 
-/-! ### 2. Hermite spectrum of the co-moving shear operator (Goal 3 Prop 3.1(b)) -/
+/-! ### 2. Hermite spectrum of the co-moving shear operator (rev3 Proposition (spectral)(b)) -/
 
 /-- n-th eigenvalue λ_n(γ) = 1 - (n + 1) γ of the co-moving shear operator A_{γ,c,m̄}. -/
 def hermiteEig (γ : ℝ) (n : ℕ) : ℝ := 1 - ((n : ℝ) + 1) * γ
@@ -71,7 +71,7 @@ lemma hermiteEig_neg_of_gt_one {γ : ℝ} (hγ : 1 < γ) (n : ℕ) :
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   constructor <;> nlinarith
 
-/-- **Goal 3 Proposition 3.1(b)**: for γ > 0, the strictly unstable Hermite modes are precisely
+/-- **rev3 Proposition (spectral)(b)**: for γ > 0, the strictly unstable Hermite modes are precisely
     n ∈ {0, 1, ..., ⌈1/γ⌉₊ - 2}, so there are exactly ⌈1/γ⌉₊ - 1 strictly unstable modes. -/
 theorem hermite_unstable_modes {γ : ℝ} (hγ : 0 < γ) (n : ℕ) :
     0 < hermiteEig γ n ↔ n ∈ Finset.range (Nat.ceil (1 / γ) - 1) := by
@@ -136,7 +136,7 @@ lemma one_sub_mSharp {κ : ℝ} (hκ : 0 ≤ κ) :
   field_simp [hd]
   ring
 
-/-- Exact closed form c#(κ) = 2 √(25 κ / (25 κ + 52)) (Goal 5 eq. (1.3)). -/
+/-- Exact closed form c#(κ) = 2 √(25 κ / (25 κ + 52)) (rev3, definition of c#). -/
 lemma cSharp_eq {κ : ℝ} (hκ : 0 ≤ κ) :
     cSharp κ = 2 * Real.sqrt (25 * κ / (25 * κ + 52)) := by
   rw [cSharp, one_sub_mSharp hκ]
@@ -164,7 +164,7 @@ lemma crossingRatio_eq {κ : ℝ} (hκ : 0 ≤ κ) (mb : ℝ) :
   have hd : 25 * κ + 52 ≠ 0 := by positivity
   field_simp [hd]
 
-/-- **Goal 3 Theorem 5.1(c) strict-inequality equivalence**:
+/-- **rev3 Theorem (case-m2)(c) strict-inequality equivalence**:
     g∞^d > m̄ / m̄#(κ) ↔ m̄ / g∞^d < m̄#(κ). -/
 lemma caseM2_strict_entry_iff {κ mb gInf : ℝ} {d : ℕ}
     (hκ : 0 ≤ κ) (hg : 0 < gInf) :
@@ -255,10 +255,11 @@ theorem tSharpLog_spec {κ mb gInf r : ℝ} {d : ℕ}
     ring
   rw [hbase, hq_pow]
 
-/-- **Neonatal Year-1 whole-brain qualitative split** (Goal 4 §5.2, Table 1):
+/-- **Neonatal Year-1 whole-brain qualitative split** (rev3, Case M2 crossing-time table):
     For V∞/V₀ = 2.01 (g∞³ = 201/100), m̄ = 0.99, κ = 1:
-    1D (d = 1) NEVER crosses into the proved pulled regime (g∞ < ℛ),
-    whereas physical 3D (d = 3) DOES cross (g∞³ > ℛ). -/
+    1D (d = 1) NEVER crosses into the static linear-determinacy parameter range (g∞ < ℛ),
+    whereas physical 3D (d = 3) DOES cross (g∞³ > ℛ).  This is a statement about the parameter
+    range m̄/g^d ≤ m̄#(κ); it does not assert convergence of the nonlinear PDE to a pulled wave. -/
 theorem neonatal_whole_brain_1D_vs_3D {gInf : ℝ} (hg3 : gInf ^ 3 = 201 / 100) :
     gInf < crossingRatio 1 (99 / 100) ∧ crossingRatio 1 (99 / 100) < gInf ^ 3 := by
   have hR : crossingRatio 1 (99 / 100) = 7623 / 5200 := by
@@ -272,7 +273,7 @@ theorem neonatal_whole_brain_1D_vs_3D {gInf : ℝ} (hg3 : gInf ^ 3 = 201 / 100) 
     norm_num at hcube
   · norm_num
 
-/-! ### 5. Gaussian transient bottleneck arithmetic (Goal 4 Theorem 4.1(b)) -/
+/-! ### 5. Gaussian transient bottleneck arithmetic (rev3 Theorem (hairtrigger)(b)) -/
 
 /-- Exact dip condition σ₀² < d / (1 - d γ) ↔ (1 - d γ)(1 + γ σ₀²) < 1. -/
 lemma gaussian_dip_cond_iff {d : ℕ} {γ σ₀ : ℝ}
@@ -320,9 +321,9 @@ theorem gaussianTMin_variance_eq {d : ℕ} {γ σ₀ : ℝ}
   field_simp [hγ.ne']
   ring
 
-/-! ### 6. Strong Allee washout threshold and lower unstable root (Goal 4 Prop 4.2) -/
+/-! ### 6. Strong Allee washout threshold and lower unstable root (rev3 Proposition (allee)) -/
 
-/-- Strong Allee washout threshold (1 - θ)² / 4 for f(u) = u((u - θ)(1 - u) - d γ). -/
+/-- Strong Allee washout threshold: washout for d γ > (1 - θ)² / 4, where f(u) = u((u - θ)(1 - u) - d γ). -/
 def alleeThreshold (θ : ℝ) : ℝ := (1 - θ) ^ 2 / 4
 
 /-- Lower unstable root u_-(γ) = (1 + θ - √((1 - θ)² - 4 d γ)) / 2. -/
@@ -399,7 +400,7 @@ lemma tSharpLin_pos {κ mb α : ℝ} {d : ℕ}
     Real.one_lt_rpow hR (by positivity)
   exact div_pos (by linarith) hα
 
-/-- Exact vanishing of d/dt ln A_lin(t) at t = t_min (Goal 4 Theorem 4.1(b)). -/
+/-- Exact vanishing of d/dt ln A_lin(t) at t = t_min (rev3 Theorem (hairtrigger)(b)). -/
 theorem gaussian_log_peak_deriv_zero {d : ℕ} {γ σ₀ : ℝ}
     (hd : 0 < d) (hγ : 0 < γ) (hsub : (d : ℝ) * γ < 1) :
     (1 - (d : ℝ) * γ) -

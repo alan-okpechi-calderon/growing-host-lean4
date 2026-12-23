@@ -4,9 +4,9 @@
   Host growth laws g(t), strain rate γ(t) = ġ(t)/g(t), d-dimensional net growth
   G_d(t) = t - d ln g(t), diffusive clock s(t) = ∫₀ᵗ g(τ)⁻² dτ, and exact closed-form
   identities for exponential, linear, logistic, and Gompertz growth laws, including
-  the exact Bramson shift constant C_g = 80/3 for g(t) = 3 / (1 + 2 e^{-0.225 t}).
+  the exact clock-shift constant C_g = 80/3 for g(t) = 3 / (1 + 2 e^{-0.225 t}).
 
-  Sources: Goal 1 §1–2, Goal 3 §4.2 & §6.2, Goal 4 §1 & §5.2, Goal 5 §2.2.
+  Source: rev3, Section "Model formulation" (clocks and growth laws) and the radial logarithmic-delay theorem.
 -/
 import Mathlib
 
@@ -289,7 +289,7 @@ lemma logisticGrowth_tendsto {gInf r : ℝ} (hg : 1 ≤ gInf) (hr : 0 < r) :
     (tendsto_const_nhds (x := gInf)).div h2 one_ne_zero
   simpa [logisticGrowth] using h3
 
-/-- Exact integrand identity for the logistic Bramson shift constant:
+/-- Exact integrand identity for the logistic clock-shift constant C_g:
     g∞² / g(t)² - 1 = 2(g∞ - 1) e^{-rt} + (g∞ - 1)² e^{-2rt}. -/
 lemma logisticGrowth_Cg_integrand {gInf r : ℝ} (hg : 1 ≤ gInf) (hr : 0 ≤ r) (t : ℝ) :
     gInf ^ 2 / ((logisticGrowth gInf r hg hr).g t) ^ 2 - 1 =
@@ -338,7 +338,7 @@ lemma logisticGrowth_Cg_finite {gInf r : ℝ} (hg : 1 ≤ gInf) (hr : 0 < r) (T 
   field_simp [hr.ne']
   ring
 
-/-- **Exact Bramson shift constant C_g for logistic growth** (Goal 3 Theorem 4.3(b) & §6.2):
+/-- **Exact clock-shift constant C_g for logistic growth** (rev3: C_g := ∫₀^∞ (g∞²/g(σ)² - 1) dσ):
     ∫₀^∞ (g∞² / g(t)² - 1) dt = (g∞ - 1)(g∞ + 3) / (2 r). -/
 theorem logisticGrowth_Cg {gInf r : ℝ} (hg : 1 ≤ gInf) (hr : 0 < r) :
     Tendsto (fun T => ∫ t in (0 : ℝ)..T, (gInf ^ 2 / ((logisticGrowth gInf r hg hr.le).g t) ^ 2 - 1))
@@ -361,7 +361,7 @@ theorem logisticGrowth_Cg {gInf r : ℝ} (hg : 1 ≤ gInf) (hr : 0 < r) :
   rw [heq] at hlim
   exact hlim
 
-/-- **Goal 3 §6.2 benchmark**: for g(t) = 3 / (1 + 2 e^{-0.225 t}) (g∞ = 3, r = 9/40),
+/-- **Logistic benchmark** (rev3 numerics use this logistic law): for g(t) = 3 / (1 + 2 e^{-0.225 t}) (g∞ = 3, r = 9/40),
     C_g = 80/3 (and 2 C_g = 160/3). -/
 theorem logisticGrowth_Cg_benchmark :
     Tendsto (fun T => ∫ t in (0 : ℝ)..T,
@@ -409,5 +409,51 @@ lemma gompertzGrowth_tendsto {gInf r : ℝ} (hg : 1 ≤ gInf) (hr : 0 < r) :
       (((tendsto_const_nhds (x := (1 : ℝ))).sub h1).const_mul (Real.log gInf))
   have hgpos : 0 < gInf := by linarith
   simpa [gompertzGrowth, Real.exp_log hgpos] using h2
+
+/-- **Integrable saturation implies the tail condition** (rev3, theorem on radial logarithmic delay,
+    parenthetical remark after the integrability condition): if g(t) → g∞ and
+    ∫₀^∞ (g∞ - g(t)) dt < ∞, then (g∞ - g(t)) · t → 0.  Proof: g is non-decreasing, so
+    g ≤ g∞ and f := g∞ - g is non-negative and non-increasing; hence
+    (t/2) f(t) ≤ ∫_{t/2}^{t} f → 0.  Fully proved (no sorry). -/
+theorem int_sat_tail (L : GrowthLaw) {gInf : ℝ} (hg : Tendsto L.g atTop (𝓝 gInf))
+    (hint : IntegrableOn (fun t => gInf - L.g t) (Ici 0)) :
+    Tendsto (fun t => (gInf - L.g t) * t) atTop (𝓝 0) := by
+  have hmono := L.g_monotoneOn
+  have hle : ∀ t ≥ 0, L.g t ≤ gInf := by
+    intro t ht
+    refine ge_of_tendsto hg ?_
+    filter_upwards [eventually_ge_atTop t] with s hs
+    exact hmono ht (ht.trans hs) hs
+  set f := fun t => gInf - L.g t with hf
+  have hfnn : ∀ t ≥ 0, 0 ≤ f t := fun t ht => by simp only [hf]; linarith [hle t ht]
+  have hanti : ∀ a b, 0 ≤ a → a ≤ b → f b ≤ f a := fun a b ha hab => by
+    simp only [hf]; linarith [hmono ha (ha.trans hab) hab]
+  have hIoi : IntegrableOn f (Ioi 0) := hint.mono_set Ioi_subset_Ici_self
+  have hintv : ∀ a b, 0 ≤ a → a ≤ b → IntervalIntegrable f volume a b := by
+    intro a b ha hab
+    rw [intervalIntegrable_iff_integrableOn_Icc_of_le hab]
+    exact hint.mono_set (fun x hx => ha.trans hx.1)
+  have hA : Tendsto (fun t => ∫ σ in (0 : ℝ)..t, f σ) atTop (𝓝 (∫ σ in Ioi (0 : ℝ), f σ)) :=
+    intervalIntegral_tendsto_integral_Ioi 0 hIoi tendsto_id
+  have hB : Tendsto (fun t => ∫ σ in (0 : ℝ)..t / 2, f σ) atTop (𝓝 (∫ σ in Ioi (0 : ℝ), f σ)) :=
+    intervalIntegral_tendsto_integral_Ioi 0 hIoi (tendsto_id.atTop_div_const (by norm_num))
+  have hdiff : Tendsto (fun t => ∫ σ in (t / 2)..t, f σ) atTop (𝓝 0) := by
+    have h := hA.sub hB
+    rw [sub_self] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+    exact intervalIntegral.integral_interval_sub_left (hintv 0 t le_rfl ht) (hintv 0 (t / 2) le_rfl (by linarith))
+  refine squeeze_zero' ?_ ?_ (by simpa using hdiff.const_mul 2)
+  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+    exact mul_nonneg (hfnn t ht) ht
+  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+    have hlow : (t / 2) * f t ≤ ∫ σ in (t / 2)..t, f σ := by
+      have h := intervalIntegral.integral_mono_on (μ := volume) (a := t / 2) (b := t)
+        (f := fun _ => f t) (g := f) (by linarith) intervalIntegrable_const
+        (hintv (t / 2) t (by linarith) (by linarith))
+        (fun x hx => hanti x t ((by linarith : 0 ≤ t / 2).trans hx.1) hx.2)
+      simp only [intervalIntegral.integral_const, smul_eq_mul] at h
+      linarith [h]
+    linarith [hlow]
 
 end GrowingHost
