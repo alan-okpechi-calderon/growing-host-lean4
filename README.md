@@ -6,6 +6,10 @@ Lean 4 formalization spine for **"Tumour invasion fronts in a growing host"** (A
 - **License:** MIT (Copyright © 2026 Alan Okpechi; see `LICENSE`).
 - **Simulation code and data for the paper:** Zenodo, all-versions DOI [10.5281/zenodo.25549521](https://doi.org/10.5281/zenodo.25549521) (the paper's tables and figures were generated with version 2.1). That DOI archives the numerical code, not this Lean project.
 
+## Paper
+
+The final paper, "Tumour invasion fronts in a growing host: spreading, front coherence, pushed–pulled transitions, and radial geometry" (Alan Okpechi Calderón, Independent Researcher; preprint, not peer reviewed), is in [`paper/`](paper/), as a PDF with its LaTeX source.
+
 ## What this is, and what it is not
 
 This project is a **spine**, not a complete machine-checked formalization. It declares **zero** custom `axiom`s. The deep PDE analysis steps are stated as Lean theorems whose proofs are the placeholder `sorry`, all isolated in `GrowingHost/Deep.lean`. A `sorry` means the step is **not machine-checked**. Where the manuscript gives a pen-and-paper proof, that proof has not been verified by Lean, and the manuscript itself is an unrefereed preprint. Results that the manuscript lists as conditional, formal (non-rigorous) or conjectural are **not** stated as theorems here.
