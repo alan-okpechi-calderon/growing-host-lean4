@@ -15,4 +15,4 @@ Preprint, not peer reviewed
 
 - Simulation code and data: [10.5281/zenodo.25549521](https://doi.org/10.5281/zenodo.25549521)
 - Companion c* paper: [10.5281/zenodo.25143699](https://doi.org/10.5281/zenodo.25143699)
-- Paper DOI: (pending)
+- Paper DOI: [10.5281/zenodo.25552097](https://doi.org/10.5281/zenodo.25552097) (all versions: [10.5281/zenodo.25552096](https://doi.org/10.5281/zenodo.25552096))

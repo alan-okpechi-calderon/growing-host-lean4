@@ -8,7 +8,7 @@ Lean 4 formalization spine for **"Tumour invasion fronts in a growing host"** (A
 
 ## Paper
 
-The final paper, "Tumour invasion fronts in a growing host: spreading, front coherence, pushed–pulled transitions, and radial geometry" (Alan Okpechi Calderón, Independent Researcher; preprint, not peer reviewed), is in [`paper/`](paper/), as a PDF with its LaTeX source.
+The final paper, "Tumour invasion fronts in a growing host: spreading, front coherence, pushed–pulled transitions, and radial geometry" (Alan Okpechi Calderón, Independent Researcher; preprint, not peer reviewed), is in [`paper/`](paper/), as a PDF with its LaTeX source. Paper DOI: [10.5281/zenodo.25552097](https://doi.org/10.5281/zenodo.25552097) (all versions: [10.5281/zenodo.25552096](https://doi.org/10.5281/zenodo.25552096)).
 
 ## What this is, and what it is not
 
