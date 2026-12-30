@@ -372,6 +372,34 @@ theorem logisticGrowth_Cg_benchmark :
   rw [hval] at h
   exact h
 
+/-- **Logistic benchmark satisfies integrable saturation** (rev3 eq:int-sat for the numerics law
+    g(t) = 3 / (1 + 2 e^{-0.225 t})): ∫₀^∞ (3 - g(t)) dt < ∞, since 0 ≤ 3 - g(t) ≤ 6 e^{-9t/40}.
+    (Discharges the hypothesis that v1.0.0 carried in `goal3_thm_sat_logistic_benchmark`, audit
+    finding GH-L9.) -/
+theorem logisticGrowth_benchmark_intSat :
+    IntegrableOn (fun t => 3 - (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)).g t)
+      (Ici 0) := by
+  show IntegrableOn (fun t : ℝ => 3 - 3 / (1 + (3 - 1) * Real.exp (-(9 / 40) * t))) (Ici 0)
+  have hI : IntegrableOn (fun x : ℝ => Real.exp (-(9 / 40) * x)) (Ici 0) :=
+    (exp_neg_integrableOn_Ioi (-1) (by norm_num : (0 : ℝ) < 9 / 40)).mono_set
+      (Ici_subset_Ioi.mpr (by norm_num))
+  have hexp : IntegrableOn (fun t : ℝ => 6 * Real.exp (-(9 / 40) * t)) (Ici 0) :=
+    Integrable.const_mul hI 6
+  have hmeas : Measurable (fun t : ℝ => 3 - 3 / (1 + (3 - 1) * Real.exp (-(9 / 40) * t))) := by
+    fun_prop
+  refine Integrable.mono' hexp hmeas.aestronglyMeasurable ?_
+  refine Filter.Eventually.of_forall (fun t => ?_)
+  show ‖3 - 3 / (1 + (3 - 1) * Real.exp (-(9 / 40) * t))‖ ≤ 6 * Real.exp (-(9 / 40) * t)
+  have he : 0 < Real.exp (-(9 / 40) * t) := Real.exp_pos _
+  have hD : 0 < 1 + (3 - 1) * Real.exp (-(9 / 40) * t) := by linarith
+  have h1 : 3 / (1 + (3 - 1) * Real.exp (-(9 / 40) * t)) ≤ 3 :=
+    div_le_self (by norm_num) (by linarith)
+  have h2 : 3 - 6 * Real.exp (-(9 / 40) * t) ≤ 3 / (1 + (3 - 1) * Real.exp (-(9 / 40) * t)) := by
+    rw [le_div_iff₀ hD]
+    nlinarith [he]
+  rw [Real.norm_eq_abs, abs_le]
+  constructor <;> linarith
+
 /-! ### 4. Gompertz growth g(t) = g∞^{1 - e^{-r t}} -/
 
 /-- Gompertz saturating growth law g(t) = exp(ln(g∞) (1 - e^{-rt})) for g∞ ≥ 1, r ≥ 0. -/

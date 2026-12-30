@@ -1,11 +1,21 @@
 /-
   GrowingHost/Main.lean
 
-  Logical skeleton deriving the main theorems of the rev3 manuscript from the deep PDE inputs
-  in `GrowingHost/Deep.lean` combined with the 100% sorry-free algebraic, spectral,
-  and calculus results in `Clocks.lean`, `Thresholds.lean`, and `Stretching.lean`.
+  Derives the main theorems of the rev3 manuscript (same labels in rev 4) from the deep PDE
+  lemmas of `GrowingHost/Deep.lean` combined with the algebraic and calculus results (including
+  arithmetic of the closed-form eigenvalue list; the spectral claim itself is not formalized) in
+  `Clocks.lean`, `Thresholds.lean`, and `Stretching.lean`.
 
-  Zero `sorry`s of its own (every `sorryAx` dependency comes strictly through `Deep.lean`).
+  v1.1.0: every theorem of this file is proved with no `sorry`, directly or through the lemmas
+  of `Deep.lean`, all of which are proved (see the header of `Deep.lean` for the proof module of
+  each).  `#print axioms` gives only `propext`, `Classical.choice`, `Quot.sound` for all 13
+  theorems (pinned in `Audit.lean`, raw output in `AXIOMS.txt`).
+
+  The statements follow the repaired lemmas of `Deep.lean` (audit findings GH-L1, GH-L2,
+  GH-L4, GH-L5, GH-L6).  Every conclusion that reads `yFront`/`xFront` also asserts
+  `FrontWellDefined`, or is a level-set statement.  In v1.0.0, 10 of the 12 theorems below that
+  depended on a `sorry` were false as written because the solution structures did not tie the
+  t = 0 data to the solution.
 -/
 import GrowingHost.Deep
 
@@ -19,16 +29,19 @@ namespace GrowingHost
 /-! ## Spreading: main theorems (rev3 Section on spreading speed) -/
 
 /-- **rev3 Theorem (unbdd-spread)(c), exponential case, d = 1**: for g(t) = e^{γ t} with 0 < γ < 1,
-    the 1D Fisher–KPP front satisfies y_f(t; θ) / √(2 (1 - γ) t / γ) → 1. -/
+    the 1D Fisher–KPP front satisfies y_f(t; θ) / √(2 (1 - γ) t / γ) → 1 (tex:365), and the θ-level
+    set is eventually non-empty and bounded. -/
 theorem goal1_cor_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
     (sol : FKPPSol (expGrowth γ hγ0.le) 1)
     (init : CompactInitData (fun y => sol.uHat y 0))
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1 - γ) :
+    (∀ᶠ t in atTop, FrontWellDefined sol.uHat t θ) ∧
     Tendsto (fun t => yFront sol.uHat t θ / Real.sqrt (2 * (1 - γ) * t / γ)) atTop (𝓝 1) := by
-  have hmain := fkpp_dirichlet_lower_1d (expGrowth γ hγ0.le) sol init
+  obtain ⟨hwd, hmain⟩ := fkpp_dirichlet_lower_1d (expGrowth γ hγ0.le) sol init
     (expGrowth_s_tendsto hγ0) hγ1
     (Filter.Eventually.of_forall (fun t => by rw [expGrowth_gamma hγ0.le]))
     hθ0 hθ1
+  refine ⟨hwd, ?_⟩
   -- Ratio √(4 s(t) G(t)) / √(2 (1-γ) t / γ) = √(2 γ s(t)) → √(1) = 1
   have hratio : Tendsto (fun t => Real.sqrt (4 * (expGrowth γ hγ0.le).s t *
       (expGrowth γ hγ0.le).G t) / Real.sqrt (2 * (1 - γ) * t / γ)) atTop (𝓝 1) := by
@@ -63,14 +76,17 @@ theorem goal1_cor_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
   field_simp [hne]
 
 /-- **rev3 Theorem (sat-speed) (Physical speed 2)**: under saturating growth g(t) ↑ g_∞ < ∞
-    with γ(t) → 0, the physical front speed returns to 2: x_f(t; θ) / t → 2. -/
+    with γ(t) → 0, the physical front speed returns to 2: x_f(t; θ) / t → 2 (eq:sat-speed-2,
+    tex:375), and the θ-level set is eventually non-empty and bounded. -/
 theorem goal1_thm_sat_phys (L : GrowthLaw) (sol : FKPPSol L 1)
     (init : CompactInitData (fun y => sol.uHat y 0))
     {gInf : ℝ} (hgInf : 1 ≤ gInf) (hg : Tendsto L.g atTop (𝓝 gInf))
     (hγ : Tendsto L.gamma atTop (𝓝 0))
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
+    (∀ᶠ t in atTop, FrontWellDefined sol.uHat t θ) ∧
     Tendsto (fun t => xFront L sol.uHat t θ / t) atTop (𝓝 2) := by
-  have hy := fkpp_saturating_speed_1d L sol init hgInf hg hγ hθ0 hθ1
+  obtain ⟨hwd, hy⟩ := fkpp_saturating_speed_1d L sol init hgInf hg hγ hθ0 hθ1
+  refine ⟨hwd, ?_⟩
   have hmul := hg.mul hy
   have h2 : gInf * (2 / gInf) = 2 := by
     have hg0 : gInf ≠ 0 := by linarith
@@ -82,11 +98,13 @@ theorem goal1_thm_sat_phys (L : GrowthLaw) (sol : FKPPSol L 1)
 
 
 /-- **rev3 Theorem (unbdd-spread)(c), linear case, d = 1**: for g(t) = 1 + α t (α > 0),
-    the 1D Fisher–KPP front satisfies y_f(t; θ) / √(4 t / α) → 1. -/
+    the 1D Fisher–KPP front satisfies y_f(t; θ) / √(4 t / α) → 1 (tex:365), and the θ-level set is
+    eventually non-empty and bounded. -/
 theorem goal1_cor_lin (α : ℝ) (hα : 0 < α)
     (sol : FKPPSol (linGrowth α hα.le) 1)
     (init : CompactInitData (fun y => sol.uHat y 0))
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) :
+    (∀ᶠ t in atTop, FrontWellDefined sol.uHat t θ) ∧
     Tendsto (fun t => yFront sol.uHat t θ / Real.sqrt (4 * t / α)) atTop (𝓝 1) := by
   let L := linGrowth α hα.le
   have hγ0 : Tendsto L.gamma atTop (𝓝 0) := by
@@ -99,7 +117,9 @@ theorem goal1_cor_lin (α : ℝ) (hα : 0 < α)
   have hθ1' : θ < 1 - γSup := by dsimp [γSup]; linarith
   have hγev : ∀ᶠ t in atTop, L.gamma t ≤ γSup :=
     hγ0.eventually (ge_mem_nhds (by dsimp [γSup]; linarith))
-  have hmain := fkpp_dirichlet_lower_1d L sol init (linGrowth_s_tendsto hα) hγSup hγev hθ0 hθ1'
+  obtain ⟨hwd, hmain⟩ :=
+    fkpp_dirichlet_lower_1d L sol init (linGrowth_s_tendsto hα) hγSup hγev hθ0 hθ1'
+  refine ⟨hwd, ?_⟩
   -- Show √(4 s(t) G(t)) / √(4 t / α) = √(α s(t) * (1 - ln(1 + α t)/t)) → 1
   have hlog_div : Tendsto (fun t : ℝ => Real.log (1 + α * t) / t) atTop (𝓝 0) := by
     have hlogx : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by
@@ -168,7 +188,9 @@ theorem goal3_thm_no_exact_1d {γ₀ c₀ mb : ℝ} (hγ₀ : 0 < γ₀) (hmb0 :
 
 /-- **rev3 Theorem (dichotomy)(a), exponential case (Failure of bounded-width coherence (C2) under exponential growth)**:
     For g(t) = e^{γ t} (0 < γ < 1), λ_eff(t) → 0 while liminf λ_eff(t) W_x(t) ≥ ln(θ₂/θ₁) > 0,
-    so W_x(t; θ₁, θ₂) → +∞ and Berestycki–Hamel physical coherence (C2) fails unconditionally. -/
+    so W_x(t; θ₁, θ₂) → +∞ and the width-based operational criterion (C2) fails (rev3 Theorem
+    (dichotomy)(a), tex:543).  The paper's theorem also assumes û₀ non-increasing, which is
+    `hmono0`. -/
 theorem goal3_thm_C2_fails_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
     (sol : FKPPSol (expGrowth γ hγ0.le) 1)
     (init : CompactInitData (fun y => sol.uHat y 0))
@@ -186,8 +208,9 @@ theorem goal3_thm_C2_fails_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
   have hG : Tendsto L.G atTop atTop := by
     have h := Tendsto.const_mul_atTop h1γ tendsto_id
     refine h.congr (fun t => (expGrowth_G hγ0.le t).symm)
-  have hlb := fkpp_log_gradient_bound L sol init hmono0 hG hγ1
-    (Filter.Eventually.of_forall (fun t => by rw [expGrowth_gamma hγ0.le])) hθ₁ hθ12 hθ₂
+  have hlb := (fkpp_log_gradient_bound L sol init hmono0
+    (Or.inl ⟨1 / (2 * γ), expGrowth_s_tendsto hγ0⟩) hG hγ1
+    (Filter.Eventually.of_forall (fun t => by rw [expGrowth_gamma hγ0.le])) hθ₁ hθ12 hθ₂).2
     (Real.log 2 / 2) (by positivity)
   have hlog2 : Real.log (θ₂ / θ₁) = Real.log 2 := by
     congr 1; dsimp [θ₁, θ₂]; field_simp [h1γ.ne']; ring
@@ -251,29 +274,35 @@ theorem goal3_thm_C2_fails_exp (γ : ℝ) (hγ0 : 0 < γ) (hγ1 : γ < 1)
   linarith
 
 /-- **rev3 Theorem (sat-radial)(a), logistic benchmark**: for g(t) = 3 / (1 + 2 e^{-0.225 t}),
-    uniform convergence to Φ₂ holds and x_f(t; 1/2) = 2 t - (3/2) ln t + O(1).
-    Depends on the `sorry`-backed `fkpp_sat_bramson_1d`.
+    sup_{x ≥ 0} |u(x, t) - Φ₂(x - x_f(t; 1/2))| → 0, the 1/2-level set is eventually non-empty and
+    bounded, and x_f(t; 1/2) = 2 t - (3/2) ln t + O(1).  Derived from lemma 14 of `Deep.lean`
+    (`fkpp_sat_radial_d`) through `fkpp_sat_bramson_1d`.  The integrable-saturation hypothesis is discharged by the
+    proved lemma `logisticGrowth_benchmark_intSat` (audit finding GH-L9).
     NOT CLAIMED: the sharp shift constant c_* + 2 C_g = c_* + 160/3 (C_g = 80/3 is computed in
     `logisticGrowth_Cg_benchmark`); in rev3 the sharp additive constant is conditional/conjectural. -/
 theorem goal3_thm_sat_logistic_benchmark
     (sol : FKPPSol (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) 1)
     (init : CompactInitData (fun y => sol.uHat y 0)) (hM0 : init.M0 ≤ 1)
-    (W : CriticalKPPWave)
-    (hint : IntegrableOn (fun t => 3 - (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)).g t) (Ici 0)) :
-    CoherenceC2Star (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) sol.uHat W ∧
+    (W : CriticalKPPWave) :
+    CoherenceC2StarAt (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) sol.uHat W
+      (fun t => xFront (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) sol.uHat t (1 / 2)) ∧
+    (∀ᶠ t in atTop, FrontWellDefined sol.uHat t (1 / 2)) ∧
     ∃ C > 0, ∀ᶠ t in atTop,
       |xFront (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num)) sol.uHat t (1 / 2) -
         (2 * t - (3 / 2 : ℝ) * Real.log t)| ≤ C :=
   fkpp_sat_bramson_1d (logisticGrowth 3 (9 / 40) (by norm_num) (by norm_num))
     sol init hM0 W (gInf := 3) (by norm_num)
-    (logisticGrowth_tendsto (by norm_num) (by norm_num)) hint
+    (logisticGrowth_tendsto (by norm_num) (by norm_num)) logisticGrowth_benchmark_intSat
 
-/-- **rev3 Theorem (case-m2)(c) (Case M2 forced global entry into the static linear-determinacy range; conditional on the companion c* paper)**:
-    Whenever g(t) → g_∞ with strict inequality g_∞^d > m̄ / m̄#(κ), there exists a finite
-    crossing time t# ≥ 0 such that M̂(y, t) ≤ m̄#(κ) = 52/(25κ + 52) for all y ≥ 0 and t ≥ t#. -/
+/-- **rev3 Theorem (case-m2)(c) (tex:783-786), the bound only**: whenever g(t) → g_∞ with strict
+    inequality g_∞^d > m̄ / m̄#(κ), there exists a finite crossing time t# ≥ 0 such that
+    M̂(y, t) ≤ m̄#(κ) = 52/(25κ + 52) for all y ≥ 0 and t ≥ t#.  The bound itself is unconditional;
+    its interpretation as entry into the static linear-determinacy range is conditional on the
+    companion paper and is not formalized (audit finding GH-L9).  This theorem uses only the
+    lemma `colson_m2_dilution_bound`, proved in `Deep.lean` itself (it never depended on a
+    `sorry`, even before v1.1.0's proofs were added). -/
 theorem goal3_thm_case_m2_entry (L : GrowthLaw) (d : ℕ) {κ mb gInf : ℝ}
-    (hκ : 0 ≤ κ) (_hmb : 0 < mb) (_hgInf : 1 ≤ gInf)
-    (hg : Tendsto L.g atTop (𝓝 gInf))
+    (hκ : 0 ≤ κ) (hg : Tendsto L.g atTop (𝓝 gInf))
     (hstrict : crossingRatio κ mb < gInf ^ d)
     (sol : ColsonSol L d κ .M2) (hM0 : ∀ y ≥ 0, sol.MHat y 0 ≤ mb) :
     ∃ tSharp ≥ 0, ∀ t ≥ tSharp, ∀ y ≥ 0, sol.MHat y t ≤ mSharp κ := by
@@ -292,10 +321,10 @@ theorem goal3_thm_case_m2_entry (L : GrowthLaw) (d : ℕ) {κ mb gInf : ℝ}
 
 /-! ## Washout and Allee: main theorems -/
 
-/-- **rev3 Theorem (washout-dichotomy)(a)–(b) (Sharp washout dichotomy and exact critical O(t⁻¹) decay)**:
-    For exponential growth g(t) = e^{γ t} (γ > 0) in d dimensions:
-    (a) Supercritical washout (γ > γ_crit(d) = 1/d): û(y, t) ≤ A e^{-(d γ - 1) t} → 0.
-    (b) Critical algebraic decay (γ = γ_crit(d) = 1/d): v(y, s(t)) / (1 + A t) ≤ û(y, t) ≤ A / (1 + A t). -/
+/-- **rev3 Theorem (washout-dichotomy)(a) (Sharp washout dichotomy, supercritical part)**:
+    For exponential growth g(t) = e^{γ t} (γ > 0) in d dimensions, supercritical washout
+    (γ > γ_crit(d) = 1/d): û(y, t) ≤ A e^{-(d γ - 1) t} → 0.  Part (b), the critical algebraic
+    decay, is `goal4_thm_washout_critical`. -/
 theorem goal4_thm_washout_supercritical {d : ℕ} (hd : 0 < d) {γ A : ℝ}
     (hγ : 0 < γ) (hsuper : gammaCrit d < γ) (hA : 0 < A)
     (sol : FKPPSol (expGrowth γ hγ.le) d) (hinit : ∀ y ≥ 0, sol.uHat y 0 ≤ A) :
@@ -306,7 +335,7 @@ theorem goal4_thm_washout_supercritical {d : ℕ} (hd : 0 < d) {γ A : ℝ}
     linarith
   refine ⟨?_, ?_⟩
   · intro y hy t ht
-    have hceil := ode_washout_ceiling (expGrowth γ hγ.le) d sol hA hinit y hy t ht
+    have hceil := ode_washout_ceiling (expGrowth γ hγ.le) d hd sol hA hinit y hy t ht
     have hint_nonneg : 0 ≤ ∫ τ in (0 : ℝ)..t, Real.exp ((expGrowth γ hγ.le).Gd d τ) :=
       intervalIntegral.integral_nonneg ht (fun τ _ => (Real.exp_pos _).le)
     have hden : 1 ≤ 1 + A * ∫ τ in (0 : ℝ)..t, Real.exp ((expGrowth γ hγ.le).Gd d τ) := by
@@ -321,6 +350,10 @@ theorem goal4_thm_washout_supercritical {d : ℕ} (hd : 0 < d) {γ A : ℝ}
     rwa [hGd] at hle'
   · simpa using (tendsto_exp_neg_mul_atTop hdγ1).const_mul A
 
+/-- **rev3 Theorem (washout-dichotomy)(b), eq:crit-two-sided (tex:243-245)**: at γ = γ_crit(d) = 1/d
+    under g(t) = e^{γ t}, with v the radial heat solution from û₀ and 0 ≤ û₀ ≤ A,
+      v(y, s(t)) / (1 + A t) ≤ û(y, t) ≤ A / (1 + A t)   for all y ≥ 0, t ≥ 0.
+    Derived from lemmas 12 and 4 of `Deep.lean` (G_d ≡ 0 at criticality). -/
 theorem goal4_thm_washout_critical {d : ℕ} (hd : 0 < d) {γ A : ℝ}
     (hγ : 0 < γ) (hcrit : γ = gammaCrit d) (hA : 0 < A)
     (sol : FKPPSol (expGrowth γ hγ.le) d) (hinit : ∀ y ≥ 0, sol.uHat y 0 ≤ A)
@@ -337,7 +370,7 @@ theorem goal4_thm_washout_critical {d : ℕ} (hd : 0 < d) {γ A : ℝ}
   constructor
   · have hsub := fkpp_bernoulli_subsol_d (expGrowth γ hγ.le) d hd sol hA hinit heat hv_init y hy t ht
     simpa [hGd0, hint] using hsub
-  · have hsup := ode_washout_ceiling (expGrowth γ hγ.le) d sol hA hinit y hy t ht
+  · have hsup := ode_washout_ceiling (expGrowth γ hγ.le) d hd sol hA hinit y hy t ht
     simpa [hGd0, hint] using hsup
 
 /-- **rev3 Proposition (allee)(a) (Strong Allee exponential washout)**:
@@ -358,16 +391,19 @@ theorem goal4_prop_allee_washout {d : ℕ} (hd : 0 < d) {θ γ M0 : ℝ}
 
 /-! ## Colson Case M1 and non-existence: main theorems -/
 
-/-- **rev3 Theorem (no-exact)**: no stationary co-moving front exists for any γ > 0 (the paper also states
-    it on the half-line with Neumann condition, which is not formalized here). -/
+/-- **rev3 Theorem (no-exact) (tex:532)**: no stationary co-moving front exists for any γ > 0 (the
+    paper also states it on the half-line with Neumann condition, which is not formalized here).
+    v1.0.0 carried an unused hypothesis γ < γ_crit(d); the paper's theorem holds for all γ₀ > 0,
+    so it was removed (audit finding GH-L9). -/
 theorem goal5_thm_nonexist {d : ℕ} (hd : 0 < d) {γ c mb : ℝ}
-    (hγ0 : 0 < γ) (_hγ1 : γ < gammaCrit d) (hmb0 : 0 ≤ mb) (hmb1 : mb < 1) :
+    (hγ0 : 0 < γ) (hmb0 : 0 ≤ mb) (hmb1 : mb < 1) :
     IsEmpty (StationaryComovingProfile d γ c mb) :=
   no_stationary_comoving hd hγ0 hmb0 hmb1
 
 /-- **rev3 Theorem (barrier)(a) (Linearised-speed exceedance benchmark)**:
     For every κ > 0, m̄ ∈ (m̄#(κ), m̄#_eff(κ; γ t)) (with 0 < d γ < 1 and t > 0),
-    the exact linearised speed 2 √((1 - m̄)(1 - d γ)) R(γ t) strictly exceeds the
+    the leading-order linearised proxy speed 2 √((1 - m̄)(1 - d γ)) R(γ t) (rev4 Theorem (R-law):
+    not the speed of a fixed level set and not a nonlinear front speed) strictly exceeds the
     adiabatic static speed c*(κ, m̄) √(1 - d γ).  This compares the LINEARISED speed against a static
     benchmark; as rev3 states, it does not by itself prove that the nonlinear Colson solution has
     entered a pulled regime.  Only the range m̄#(κ) < m̄ is covered here (the paper also treats
@@ -387,20 +423,24 @@ theorem goal5_thm_pulled_dominance {d : ℕ} {κ mb γ t : ℝ}
   have h2 := (pulled_dominance_iff hκ.le hmb1.le hsub hu).mpr hmb_lt
   linarith
 
-/-- **rev3 Theorem (colson-break)(c), exponential case (Impossibility of permanent pushed resistance under exponential growth)**:
-    For any m̄ ∈ [0, 1) (including the static pushed regime) and g(t) = e^{γ t} (0 < d γ < 1),
-    any bounded-speed trajectory y_*(t) ≤ y₀ + C / γ is eventually overtaken by the Colson Case M1
-    front y_f(t; θ) by an arbitrarily large margin. -/
+/-- **rev3 Theorem (colson-break)(c), first claim of eq:no-perm-pushed, exponential case
+    (tex:672-674)**: for κ > 0, any m̄ ∈ [0, 1) (including the static pushed regime) and
+    g(t) = e^{γ t} (0 < d γ < 1), any trajectory with y_*(t) ≤ b + C / γ (which is what bounded
+    tissue-relative speed C gives, with b = y_*(0)) satisfies limsup (y_f(t; θ) - y_*(t)) = +∞,
+    stated in level-set form: for every M and T there are t ≥ T and y ≥ 0 with N̂(y, t) ≥ θ and
+    y - y_*(t) ≥ M.  This does not read `yFront` (audit finding GH-L6) and is equivalent to the
+    paper's claim with its convention sup ∅ = -∞.  v1.0.0 assumed κ ≥ 0; the paper assumes κ > 0
+    (GH-L4).  The linear-growth case and the c_rel statements are not formalized. -/
 theorem goal5_thm_target2_exp {d : ℕ} (hd : 0 < d) {κ mb γ : ℝ}
-    (hκ : 0 ≤ κ) (hmb0 : 0 ≤ mb) (hmb1 : mb < 1)
+    (hκ : 0 < κ) (hmb0 : 0 ≤ mb) (hmb1 : mb < 1)
     (hγ0 : 0 < γ) (hsub : (d : ℝ) * γ < 1)
     (sol : ColsonSol (expGrowth γ hγ0.le) d κ .M1)
     (init : CompactInitData (fun y => sol.NHat y 0))
     (hM0 : ∀ y ≥ 0, sol.MHat y 0 ≤ mb)
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1 - (d : ℝ) * γ)
-    (yStar : ℝ → ℝ) {y0 C : ℝ} (_hC : 0 ≤ C)
+    (yStar : ℝ → ℝ) {y0 C : ℝ}
     (hyStar : ∀ t ≥ 0, yStar t ≤ y0 + C / γ) :
-    ∀ M : ℝ, ∀ T ≥ 0, ∃ t ≥ T, M ≤ yFront sol.NHat t θ - yStar t := by
+    ∀ M : ℝ, ∀ T ≥ 0, ∃ t ≥ T, ∃ y ≥ 0, θ ≤ sol.NHat y t ∧ M ≤ y - yStar t := by
   let L := expGrowth γ hγ0.le
   obtain ⟨cStar, hcStar, hbreak⟩ := colson_log_energy_break L d hd hκ hmb0 hmb1 sol init hM0
     (expGrowth_s_tendsto hγ0) hsub
@@ -418,7 +458,7 @@ theorem goal5_thm_target2_exp {d : ℕ} (hd : 0 < d) {κ mb γ : ℝ}
   set B := max (M + y0 + C / γ) 0
   set T1 := max (max T Ts) (max 1 (4 * γ * B ^ 2 / (cStar ^ 2 * (1 - (d : ℝ) * γ))))
   have hT1_nonneg : 0 ≤ T1 := le_trans (by norm_num) (le_trans (le_max_left _ _) (le_max_right _ _))
-  obtain ⟨t, ht1, hyt⟩ := hbreak T1 hT1_nonneg
+  obtain ⟨t, ht1, y, hyt, hθy⟩ := hbreak T1 hT1_nonneg
   have htT : T ≤ t := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) ht1
   have htTs : Ts ≤ t := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) ht1
   have ht0 : 0 ≤ t := le_trans hT1_nonneg ht1
@@ -448,7 +488,8 @@ theorem goal5_thm_target2_exp {d : ℕ} (hd : 0 < d) {κ mb γ : ℝ}
   have hB_le : B ≤ cStar * Real.sqrt (L.s t * L.Gd d t) := by
     rwa [div_le_iff₀ hcStar, mul_comm] at hsqrt
   have hMy : M + y0 + C / γ ≤ B := le_max_left _ _
+  have hB0 : 0 ≤ B := le_max_right _ _
   have hys := hyStar t ht0
-  exact ⟨t, htT, by linarith⟩
+  exact ⟨t, htT, y, by linarith, hθy, by linarith⟩
 
 end GrowingHost

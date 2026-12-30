@@ -1,9 +1,11 @@
 /-
   GrowingHost/Thresholds.lean
 
-  Exact algebraic and spectral threshold results proved completely sorry-free:
+  Exact algebraic threshold results (the spectral claim itself is not formalized, only the
+  arithmetic of its closed-form eigenvalue list), proved completely sorry-free:
   - d-dimensional washout threshold γ_crit(d) = 1/d (rev3 Theorem (washout-dichotomy))
-  - Hermite spectrum {1 - (n+1)γ} and exact unstable-mode count ⌈1/γ⌉ - 1 (rev3 Proposition (spectral)(b))
+  - Arithmetic of the closed-form eigenvalue list {1 - (n+1)γ} and the count ⌈1/γ⌉ - 1 of its
+    positive entries (rev3 Proposition (spectral)(b); the spectral claim itself is not formalized)
   - Static Colson linear-determinacy threshold m̄#(κ) = 52/(25κ + 52) and speed ceiling c#(κ)
   - Case M2 strict-inequality entry condition and exact crossing times for exponential,
     linear, logistic, and Gompertz growth (rev3 Theorem (case-m2))
@@ -47,9 +49,14 @@ lemma washout_subcritical_iff {d : ℕ} (hd : 0 < d) (γ : ℝ) :
 lemma gammaCrit_three_eq_third_one : gammaCrit 3 = gammaCrit 1 / 3 := by
   norm_num [gammaCrit]
 
-/-! ### 2. Hermite spectrum of the co-moving shear operator (rev3 Proposition (spectral)(b)) -/
+/-! ### 2. Arithmetic of the closed-form eigenvalue list {1 - (n+1)γ} (rev3 Proposition (spectral)(b))
 
-/-- n-th eigenvalue λ_n(γ) = 1 - (n + 1) γ of the co-moving shear operator A_{γ,c,m̄}. -/
+The spectral claim itself (self-adjointness of the co-moving shear operator in L²(ℝ, μ) and that its
+spectrum is exactly this list) is NOT formalized: `hermiteEig` is the closed-form formula, and the
+lemmas below are facts about that formula and the ceiling function (audit finding GH-L10). -/
+
+/-- Closed-form n-th eigenvalue λ_n(γ) = 1 - (n + 1) γ that rev3 Proposition (spectral)(b) asserts for
+    the co-moving shear operator A_{γ,c,m̄} (the operator itself is not formalized). -/
 def hermiteEig (γ : ℝ) (n : ℕ) : ℝ := 1 - ((n : ℝ) + 1) * γ
 
 lemma hermiteEig_pos_iff {γ : ℝ} (hγ : 0 < γ) (n : ℕ) :
@@ -71,7 +78,8 @@ lemma hermiteEig_neg_of_gt_one {γ : ℝ} (hγ : 1 < γ) (n : ℕ) :
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   constructor <;> nlinarith
 
-/-- **rev3 Proposition (spectral)(b)**: for γ > 0, the strictly unstable Hermite modes are precisely
+/-- **Arithmetic for rev3 Proposition (spectral)(b)** (the spectral claim itself is not formalized):
+    for γ > 0, the indices n with 1 - (n+1)γ > 0 (the strictly unstable Hermite modes) are precisely
     n ∈ {0, 1, ..., ⌈1/γ⌉₊ - 2}, so there are exactly ⌈1/γ⌉₊ - 1 strictly unstable modes. -/
 theorem hermite_unstable_modes {γ : ℝ} (hγ : 0 < γ) (n : ℕ) :
     0 < hermiteEig γ n ↔ n ∈ Finset.range (Nat.ceil (1 / γ) - 1) := by

@@ -1,0 +1,101 @@
+KERNEL-CHECK.txt  --  growing-host-lean4 v1.1.0
+
+Kernel replay of every module of the GrowingHost library with Lean's `leanchecker`.
+
+Date: 2026-12-28 (UTC)
+Toolchain: Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release), Mathlib v4.33.1.
+Sources: the Lean files of commit c3c0c2e (= 9c79074 plus linter-only clean-ups; no statement
+changed), built with `lake build` before this run. Later commits change only comments and
+documentation.
+
+Command (run in the repository root after `lake build`, one module at a time, because a
+single run over many modules needs more memory than the 15 GB machine used here):
+
+  for m in $(ls GrowingHost/*.lean | sed 's#GrowingHost/##; s#\.lean$##'); do
+    lake env leanchecker GrowingHost.$m; echo "GrowingHost.$m $?"
+  done
+
+Mode: leanchecker's default mode, which replays each module's own declarations through the
+Lean kernel on top of the imported .olean environment.  A `--fresh` replay (which would
+also re-check Mathlib) was not run.  Every run printed nothing.
+
+Result: 72 of 72 modules exit 0.
+
+module	exit code
+GrowingHost.Bernoulli	0
+GrowingHost.Clocks	0
+GrowingHost.ColsonBreak	0
+GrowingHost.ColsonBreakBasic	0
+GrowingHost.ColsonBreakEnergy	0
+GrowingHost.ColsonBreakGauss	0
+GrowingHost.ColsonBreakMP	0
+GrowingHost.ColsonBreakZ	0
+GrowingHost.ColsonL2	0
+GrowingHost.Comparison	0
+GrowingHost.Conjectures	0
+GrowingHost.Deep	0
+GrowingHost.Framework	0
+GrowingHost.HeatUpper	0
+GrowingHost.LogGrad	0
+GrowingHost.LogGradMP	0
+GrowingHost.Main	0
+GrowingHost.MaxPrinciple	0
+GrowingHost.MovingMP	0
+GrowingHost.NoExact	0
+GrowingHost.SatBramson	0
+GrowingHost.SatBramsonBehind	0
+GrowingHost.SatBramsonBump	0
+GrowingHost.SatBramsonInv	0
+GrowingHost.SatBramsonLow1	0
+GrowingHost.SatBramsonLow2	0
+GrowingHost.SatBramsonMP	0
+GrowingHost.SatBramsonTail	0
+GrowingHost.SatBramsonUpper	0
+GrowingHost.SatBridge	0
+GrowingHost.SatBridgeLower	0
+GrowingHost.SatBridgeUpper	0
+GrowingHost.SatConvAA	0
+GrowingHost.SatConvCompact	0
+GrowingHost.SatConvLimit	0
+GrowingHost.SatConvMain	0
+GrowingHost.SatConvPhi	0
+GrowingHost.SatConvReduce	0
+GrowingHost.SatConvWave	0
+GrowingHost.SatEstBound	0
+GrowingHost.SatEstInterp	0
+GrowingHost.SatEstKernel	0
+GrowingHost.SatEstMain	0
+GrowingHost.SatExistDefs	0
+GrowingHost.SatExistGrad	0
+GrowingHost.SatExistHess	0
+GrowingHost.SatExistKernel	0
+GrowingHost.SatExistPicard	0
+GrowingHost.SatExistRadial	0
+GrowingHost.SatExistTime	0
+GrowingHost.SatLiouAlpha	0
+GrowingHost.SatLiouApprox	0
+GrowingHost.SatLiouFrame	0
+GrowingHost.SatLiouGreen	0
+GrowingHost.SatLiouKernel	0
+GrowingHost.SatLiouMain	0
+GrowingHost.SatLiouMin	0
+GrowingHost.SatLiouRep	0
+GrowingHost.SatLiouSlope	0
+GrowingHost.SatRadialClock	0
+GrowingHost.SatRadialFinal	0
+GrowingHost.SatRadialReduce	0
+GrowingHost.SatRadialSandwich	0
+GrowingHost.SatRadialStatic	0
+GrowingHost.SatSpeed	0
+GrowingHost.SpreadBump	0
+GrowingHost.SpreadCompare	0
+GrowingHost.SpreadLower	0
+GrowingHost.SpreadUpper	0
+GrowingHost.Spreading	0
+GrowingHost.Stretching	0
+GrowingHost.Thresholds	0
+
+Note on the root file GrowingHost.lean: it contains only the 72 `import` lines and declares
+nothing of its own.  `lake env leanchecker GrowingHost` was also tried; it was killed by the
+machine's memory limit (exit 137, out of memory at about 13.5 GB resident), twice, so it gives
+no verdict.  Every declaration of the library lies in one of the 72 modules above.
